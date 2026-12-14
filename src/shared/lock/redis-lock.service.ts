@@ -68,25 +68,14 @@ export class RedisLockService {
         const lockKey =
             this.prefix + key;
 
-
-
-        const current =
-            await redis.get(
-                lockKey
-            );
-
-
-
-        if (current !== token) {
-
-            return;
-
-        }
-
-
-
-        await redis.del(
-            lockKey
+        /**
+         * Compare-and-delete in one round trip. Reading the token and then
+         * deleting would let a lock that expired and was re-acquired in
+         * between be released by its previous holder.
+         */
+        await redis.releaseIfValueMatches(
+            lockKey,
+            token
         );
 
 

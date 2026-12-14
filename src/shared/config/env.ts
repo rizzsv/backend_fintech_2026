@@ -12,9 +12,17 @@ const schema = z.object({
     // App port (local dev only - Vercel ignores this)
     APP_PORT: z.string().default('3000'),
 
-    // Redis (Upstash REST)
-    UPSTASH_REDIS_REST_URL: z.string().url(),
-    UPSTASH_REDIS_REST_TOKEN: z.string(),
+    // Redis. Exactly one strategy must be fully configured; which one is
+    // enforced by the superRefine below. Nothing is defaulted, so a missing
+    // strategy fails loudly instead of pointing at an unintended instance.
+    // Upstash REST - serverless deployments that cannot hold a TCP connection.
+    UPSTASH_REDIS_REST_URL: z.string().url().optional(),
+    UPSTASH_REDIS_REST_TOKEN: z.string().optional(),
+    // TCP - local development, containers, and any long-lived process.
+    REDIS_URL: z.string().optional(),
+    REDIS_HOST: z.string().optional(),
+    REDIS_PORT: z.string().optional(),
+    REDIS_PASSWORD: z.string().optional(),
 
     // JWT
     JWT_SECRET: z.string().min(32),
@@ -28,6 +36,13 @@ const schema = z.object({
     SMTP_USER: z.string(),
     SMTP_PASS: z.string(),
     SMTP_FROM: z.string().email(),
+    // Delivery toggle: when false, EmailService drops messages instead of
+    // sending. Defaults to enabled, matching every existing deployment.
+    ENABLE_EMAIL: z
+        .string()
+        .optional()
+        .default('true')
+        .transform((value) => value !== 'false'),
 
     // Google OAuth
     GOOGLE_CLIENT_ID: z.string(),
@@ -69,6 +84,50 @@ const schema = z.object({
     FRONTEND_URL: z.string().url().optional(),
         
 }).superRefine((data, ctx) => {
+    // Exactly one Redis strategy, and only when fully configured. Partial
+    // configuration is rejected rather than silently ignored, so a typo in one
+    // variable cannot leave the app pointed at nothing (or, worse, somewhere
+    // unintended).
+    const upstashUrl = !!data.UPSTASH_REDIS_REST_URL;
+    const upstashToken = !!data.UPSTASH_REDIS_REST_TOKEN;
+
+    if (upstashUrl !== upstashToken) {
+        ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: "UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN must be set together",
+            path: [upstashUrl ? 'UPSTASH_REDIS_REST_TOKEN' : 'UPSTASH_REDIS_REST_URL'],
+        });
+    }
+
+    const hasUpstash = upstashUrl && upstashToken;
+    const hasTcpUrl = !!data.REDIS_URL;
+    const hasTcpHost = !!data.REDIS_HOST;
+
+    if (!hasUpstash && !hasTcpUrl && !hasTcpHost) {
+        ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message:
+                "No Redis strategy configured: set UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN, or REDIS_URL, or REDIS_HOST",
+            path: ['UPSTASH_REDIS_REST_URL'],
+        });
+    }
+
+    if (hasTcpHost && !data.REDIS_PORT) {
+        ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: "REDIS_PORT is required when REDIS_HOST is set",
+            path: ['REDIS_PORT'],
+        });
+    }
+
+    if (hasTcpHost && data.REDIS_PORT && !/^\d+$/.test(data.REDIS_PORT)) {
+        ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: "REDIS_PORT must be a number",
+            path: ['REDIS_PORT'],
+        });
+    }
+
     // Validate Midtrans credentials when not in simulated mode
     if (data.PAYMENT_MODE !== 'simulated') {
         if (!data.MIDTRANS_SERVER_KEY || data.MIDTRANS_SERVER_KEY === '') {
@@ -94,5 +153,7 @@ const schema = z.object({
         }
     }
 });
+
+export const envSchema = schema;
 
 export const env = schema.parse(process.env);

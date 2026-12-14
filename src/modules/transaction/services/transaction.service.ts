@@ -179,9 +179,7 @@ export class TransactionService {
                 400,
                 "INSUFFICIENT_BALANCE"
             );
-
         }
-
     }
 
     private async executeTransfer(
@@ -194,9 +192,7 @@ export class TransactionService {
         return tracer.startActiveSpan(
             "wallet.transfer",
             async (span) => {
-
                 try {
-
                     span.setAttributes({
                         "transaction.type": "TRANSFER",
                         "transaction.reference": referenceNumber,

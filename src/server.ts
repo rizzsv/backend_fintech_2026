@@ -41,7 +41,11 @@ async function bootstrap() {
             withdrawalReconciliationScheduler = module.withdrawalReconciliationScheduler;
         }
 
-        const PORT = parseInt(process.env.PORT || '3000', 10);
+        /**
+         * `PORT` is injected by PaaS platforms (Vercel, Railway) and must win
+         * when present; `APP_PORT` is the declared, local default.
+         */
+        const PORT = parseInt(process.env.PORT || env.APP_PORT, 10);
 
 
         server =
