@@ -3,6 +3,9 @@ import { transferSuccessTemplate } from "../templates/transfer-success";
 import { otpRegisterTemplate } from "../templates/otp-register.template";
 import { otpLoginTemplate } from "../templates/otp-login.template";
 import { otpPasswordResetTemplate } from "../templates/otp-password-reset.template";
+import { otpPasswordChangeTemplate } from "../templates/otp-password-change.template";
+import { passwordChangedTemplate } from "../templates/password-changed.template";
+import type { RequestContext } from "../templates/security-email.layout";
 import { TransferSuccessPayload, NotificationJob, CreateNotificationInput, NotificationResponse } from "../types/notification.types";
 import { emailService } from "./email.service";
 import { NOTIFICATION_JOB, notificationQueue } from "../queue/notification.queue";
@@ -108,6 +111,39 @@ export class NotificationService {
             input.email,
             subject,
             htmlContent
+        );
+    }
+
+    /**
+     * OTP for an authenticated password change. Sent synchronously: the caller
+     * must know whether the code actually left, so it can withdraw the OTP and
+     * tell the user instead of leaving them waiting for an email that failed.
+     */
+    async sendPasswordChangeOtp(input: {
+        email: string;
+        otp: string;
+        expiresAt: Date;
+        expiresInMinutes: number;
+        context: RequestContext;
+    }) {
+        return emailService.send(
+            input.email,
+            "Kode penggantian kata sandi VEYRA",
+            otpPasswordChangeTemplate(input)
+        );
+    }
+
+    /** Security alert after a password change has been committed. */
+    async sendPasswordChangedAlert(input: {
+        email: string;
+        revokedSessions: number;
+        context: RequestContext;
+        recoveryUrl?: string | null;
+    }) {
+        return emailService.send(
+            input.email,
+            "Kata sandi VEYRA Anda telah diganti",
+            passwordChangedTemplate(input)
         );
     }
 

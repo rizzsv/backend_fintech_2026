@@ -49,6 +49,7 @@ export function errorHandler(
             success: false,
             message: err.message,
             code: err.code,
+            ...(err.details && { details: err.details }),
         });
     }
 

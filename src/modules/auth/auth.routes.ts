@@ -1,5 +1,6 @@
 import { Router } from "express";
-import { loginRateLimiter, refreshRateLimiter } from "../../shared/middleware/rateLimiter.middleware";
+import { loginRateLimiter, passwordChangeRateLimiter, refreshRateLimiter } from "../../shared/middleware/rateLimiter.middleware";
+import { accountController } from "./controllers/account.controller";
 import { validateRequest } from "../../shared/middleware/requestValidator.middleware";
 import { authController } from "./controllers/auth.controller";
 import { otpController } from "./controllers/otp.controller";
@@ -82,6 +83,27 @@ router.get(
   authMiddleware,
   authController.me.bind(authController)
 )
+
+// Self-service account changes (authenticated).
+router.patch(
+  "/me",
+  authMiddleware,
+  accountController.updateProfile.bind(accountController)
+);
+
+router.post(
+  "/password/change",
+  authMiddleware,
+  passwordChangeRateLimiter,
+  accountController.requestPasswordChange.bind(accountController)
+);
+
+router.post(
+  "/password/change/confirm",
+  authMiddleware,
+  passwordChangeRateLimiter,
+  accountController.confirmPasswordChange.bind(accountController)
+);
 
 router.post(
   "/logout-all",

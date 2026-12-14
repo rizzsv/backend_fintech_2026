@@ -375,6 +375,7 @@ enum OtpPurpose {
   LOGIN_2FA
   WITHDRAWAL
   PASSWORD_RESET
+  PASSWORD_CHANGE
 }
 
 enum UserRole {
