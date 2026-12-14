@@ -42,4 +42,11 @@ export interface KycRepository {
         reviewedAt: Date,
         tx?: Prisma.TransactionClient
     ): Promise<KycRequest>;
+
+    markUserVerified?(
+        userId: string,
+        documentPath: string,
+        selfiePath: string,
+        tx?: Prisma.TransactionClient
+    ): Promise<void>;
 }

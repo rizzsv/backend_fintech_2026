@@ -137,8 +137,9 @@ export class KycService {
 
 
             /**
-             * 6. Create KYC record
+             * 6. Create KYC record (auto-verified immediately)
              */
+            const reviewedAt = new Date();
             const kyc =
                             await this.kycRepository
                                 .create({
@@ -153,16 +154,27 @@ export class KycService {
                                     selfiePath,
 
                                     status:
-                                        KycStatus.PENDING,
+                                        KycStatus.VERIFIED,
+
+                                    reviewNote:
+                                        "Auto-verified upon upload",
+
+                                    reviewedAt,
                                 });
 
-                        // Send KYC submitted notification
+            await this.kycRepository.markUserVerified?.(
+                userId,
+                documentPath,
+                selfiePath
+            );
+
+                        // Send KYC approved notification
                         notificationService.createNotification({
                             userId,
-                            type: NotificationType.KYC_SUBMITTED,
+                            type: NotificationType.KYC_APPROVED,
                             channel: NotificationChannel.IN_APP,
-                            title: "Dokumen KYC diterima",
-                            message: "Dokumen KYC Anda telah diterima dan sedang dalam proses verifikasi. Kami akan memberitahu Anda setelah proses selesai.",
+                            title: "Verifikasi KYC selesai",
+                            message: "Selamat! Verifikasi KYC Anda telah selesai secara otomatis.",
                             resource: "KYC",
                             entityId: kyc.id,
                         }).catch(() => {

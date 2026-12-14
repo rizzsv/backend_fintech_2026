@@ -34,8 +34,9 @@ export class DashboardService {
 
         // Determine action eligibility based on user and wallet state
         const canTopUp = user.isActive;
-        const canTransfer = user.isActive && !wallet.isFrozen && user.kycStatus === "APPROVED";
-        const canWithdraw = user.isActive && !wallet.isFrozen && user.kycStatus === "APPROVED";
+        const isKycVerified = user.kycStatus === "APPROVED" || user.kycStatus === "VERIFIED";
+        const canTransfer = user.isActive && !wallet.isFrozen && isKycVerified;
+        const canWithdraw = user.isActive && !wallet.isFrozen && isKycVerified;
 
         // Safe Decimal conversions to string
         const balanceStr = wallet.balance.toFixed(2);

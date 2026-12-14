@@ -1,4 +1,4 @@
-import {Prisma, TransactionStatus, User, UserRole} from '@prisma/client';
+import {KycStatus, KycTier, Prisma, TransactionStatus, User, UserRole} from '@prisma/client';
 import {prisma} from '../../../shared/config/database'
 
 export class AuthRepository {
@@ -65,7 +65,11 @@ export class AuthRepository {
         }
     ) {
         return tx.user.create({
-            data,
+            data: {
+                ...data,
+                kycStatus: KycStatus.VERIFIED,
+                kycTier: KycTier.VERIFIED,
+            },
         })
     }
 

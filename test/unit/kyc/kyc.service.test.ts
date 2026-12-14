@@ -90,9 +90,9 @@ describe(
                             "user-123/documents/ktp.jpg",
                         selfiePath:
                             "user-123/selfies/selfie.jpg",
-                        status: KycStatus.PENDING,
-                        reviewNote: null,
-                        reviewedAt: null,
+                        status: KycStatus.VERIFIED,
+                        reviewNote: "Auto-verified upon upload",
+                        reviewedAt: new Date(),
                         createdAt: new Date(),
                         updatedAt: new Date(),
                     });
@@ -108,7 +108,7 @@ describe(
                     .toHaveBeenCalled();
 
                 expect(result.status)
-                    .toBe(KycStatus.PENDING);
+                    .toBe(KycStatus.VERIFIED);
             }
         );
 

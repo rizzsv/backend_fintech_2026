@@ -1,6 +1,7 @@
 import {
     KycRequest,
     KycStatus,
+    KycTier,
     Prisma,
 } from "@prisma/client";
 import { KycRepository } from "./kyc.repository";
@@ -101,6 +102,27 @@ export class PrismaKycRepository implements KycRepository {
                 status: KycStatus.PENDING,
                 reviewNote,
                 reviewedAt,
+            },
+        });
+    }
+
+    async markUserVerified(
+        userId: string,
+        documentPath: string,
+        selfiePath: string,
+        tx?: Prisma.TransactionClient
+    ): Promise<void> {
+        const db = tx ?? prisma;
+
+        await db.user.update({
+            where: {
+                id: userId,
+            },
+            data: {
+                kycStatus: KycStatus.VERIFIED,
+                kycTier: KycTier.VERIFIED,
+                kycDocumentPath: documentPath,
+                kycSelfiePath: selfiePath,
             },
         });
     }

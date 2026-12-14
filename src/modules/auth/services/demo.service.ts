@@ -32,8 +32,8 @@ export class DemoService {
                     isEmailVerified: true, // Demo accounts skip email verification
                     isDemo: true,
                     isActive: true,
-                    kycStatus: 'PENDING',
-                    kycTier: 'BASIC',
+                    kycStatus: 'VERIFIED',
+                    kycTier: 'VERIFIED',
                 },
             });
 
