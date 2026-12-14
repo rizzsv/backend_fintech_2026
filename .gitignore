@@ -53,5 +53,10 @@ pnpm-debug.log*
 !/README.md
 
 # AI agent tooling
-.agents/skills/
+.agents/
 .claude/
+.playwright-mcp/
+.mcp.json
+skills-lock.json
+AGENTS.md
+CLAUDE.md
